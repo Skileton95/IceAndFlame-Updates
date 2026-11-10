@@ -7,12 +7,12 @@
     "publicKeyId": ""
   },
   "patcher": {
-    "version": "1.0.29",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher-beta-1.0.29/WOJDPatcher-Beta.exe",
+    "version": "1.0.31",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher-beta-1.0.31/WOJDPatcher-Beta.exe",
     "urls": [],
-    "sha256": "cb37146ef5dfe43bc12e777e126c103c5ff54dc95d582c14f020577db21185f3",
+    "sha256": "8622a0dffdbd004774371ad42cc9080161cf0f697081e7ac7b8c8e13784e7930",
     "mandatory": false,
-    "releaseNotes": "1.0.29 BETA\r\n\r\n• Найдена и исправлена реальная причина пустого светло-бежевого окна по логу с пользовательского ПК.\r\n• В production index.html оставался скрытый geometry-test-shell перед #app. Финальный strict CSS переопределял его position:fixed правилом .window-shell, из-за чего невидимый тестовый блок становился обычным блоком размером 1100×620 и сдвигал настоящий #app ровно на 620 px вниз — полностью за пределы WebView.\r\n• Из production DOM полностью удалён geometry-test-shell и его дублирующиеся ID. Тестовая разметка больше не может участвовать в реальном интерфейсе или перехватывать document.getElementById/querySelector.\r\n• Paint probe теперь подтверждает готовность только если #app и реальная #app .window-shell находятся внутри видимого viewport, а не просто имеют правильные размеры и текст.\r\n• Сборка WebUI теперь аварийно завершается, если production index.html снова содержит geometry-test-shell или не содержит ровно один #app.\r\n• Сохранены исправления WebView2/SplashWindow и диагностика из 1.0.27–1.0.28.\r\n• Сохранён утверждённый красно-бело-золотой интерфейс World of Jade Dynasty и размер окна 1100×620.\r\n• Stable-канал не изменяется.",
+    "releaseNotes": "# WOJD Patcher 1.0.31 Beta — Jade Eclipse\r\n\r\n- Компактное окно 900×470 с нефритовым оформлением и фоном Eclipse.\r\n- Главная: единая панель состояния, тонкая полоса прогресса, объём загрузки, скорость, оставшееся время и этапы установки.\r\n- После установки основная кнопка — «Проверить файлы». Во время загрузки доступны пауза, продолжение и отмена с подтверждением.\r\n- Настройки с горизонтальными вкладками: «Основные», «Игра», «Загрузка», «Обслуживание».\r\n- Обновлены журнал, версии и откат, список изменений и все подтверждения.\r\n- Стартовое окно, обновление патчера и восстановление оформлены в том же стиле.\r\n- Интерфейс сохраняет несохранённые настройки и прогресс при фоновых событиях; адаптируется к небольшим экранам и высокому DPI Windows.\r\n\r\nJade Eclipse использует обычный Beta-профиль и существующую систему автоматических обновлений.",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
@@ -44,5 +44,5 @@
     "diagnosticsUploadUrl": "",
     "statusUrl": ""
   },
-  "sourceCommit": "46e3147dc06a3992cdaa74fc8a4615a21f26841a"
+  "sourceCommit": "b831a8c1577c40cdd97d170daf48cfc8e14167f0"
 }
