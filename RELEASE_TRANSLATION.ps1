@@ -16,6 +16,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot "tools/ManifestPublicationPolicy.ps1")
+
 $Repo = "Skileton95/IceAndFlame-Updates"
 $Branch = "main"
 $PackageDir = Join-Path $PSScriptRoot "package"
@@ -225,6 +227,19 @@ if ($null -eq $manifest.translation -or $null -eq $manifest.translation.files) {
     throw "$ManifestName does not contain a valid translation section."
 }
 
+# Validate signing for every manifest before uploading or replacing any assets.
+# A transition signature is already required by clients that contain the key,
+# even while signatureRequired remains false for older-client bootstrap.
+$signingKey = Get-ValidatedManifestSigningKey -PublicKeyPem $env:MANIFEST_SIGNING_PUBLIC_KEY_PEM -PrivateKeyPem $env:MANIFEST_SIGNING_PRIVATE_KEY_PEM -SignerProject (Join-Path $PSScriptRoot "tools/ManifestSigner/ManifestSigner.csproj")
+$publicationPolicy = Resolve-ManifestPublicationPolicy -Manifest $manifest -SigningKey $signingKey -RequiredSetting $env:MANIFEST_SIGNATURE_REQUIRED
+$betaRemotePreflight = $null
+$betaPublicationPolicy = $null
+if ($Channel -eq "stable") {
+    $betaRemotePreflight = Read-RemoteManifest -Name "manifest-beta.json"
+    $betaPublicationPolicy = Resolve-ManifestPublicationPolicy -Manifest $betaRemotePreflight.Manifest -SigningKey $signingKey -RequiredSetting $env:MANIFEST_SIGNATURE_REQUIRED
+}
+$signManifest = $publicationPolicy.SignManifest
+
 $currentVersion = [string]$manifest.translation.version
 Write-Host "  Current version: $currentVersion"
 
@@ -392,14 +407,7 @@ try {
         $entry.sha256 = $file.Sha256
     }
 
-    $signManifest =
-        -not [string]::IsNullOrWhiteSpace($env:MANIFEST_SIGNING_PRIVATE_KEY_PEM) -and
-        -not [string]::IsNullOrWhiteSpace($env:MANIFEST_SIGNING_PUBLIC_KEY_PEM)
-
-    if ($manifest.security.signatureRequired -and -not $signManifest) { throw "Refusing to disable required manifest signing." }
-    $manifest.security.signatureRequired = $signManifest
-    $manifest.security.signatureUrl = if ($signManifest) { "https://raw.githubusercontent.com/$Repo/$Branch/$ManifestName.sig" } else { "" }
-    $manifest.security.publicKeyId = if ($signManifest) { "ice-and-flame-rsa-1" } else { "" }
+    Set-ManifestPublicationSecurity -Manifest $manifest -Policy $publicationPolicy -SignatureUrl "https://raw.githubusercontent.com/$Repo/$Branch/$ManifestName.sig"
 
     $manifestPath = Join-Path $tempDir $ManifestName
     $json = ($manifest | ConvertTo-Json -Depth 40) + [Environment]::NewLine
@@ -431,7 +439,7 @@ try {
         Write-Step "Synchronizing translation to manifest-beta.json"
 
         $betaName = "manifest-beta.json"
-        $betaRemote = Read-RemoteManifest -Name $betaName
+        $betaRemote = $betaRemotePreflight
         $betaManifest = $betaRemote.Manifest
 
         if ($null -eq $betaManifest.translation) {
@@ -440,7 +448,7 @@ try {
 
         # Clone the translation object so Stable and Beta receive exactly the same
         # version, URLs and hashes without changing the Beta patcher channel.
-        if ($betaManifest.security.signatureRequired -and -not $signManifest) { throw "Beta requires signing keys; publication was not committed." }
+        Set-ManifestPublicationSecurity -Manifest $betaManifest -Policy $betaPublicationPolicy -SignatureUrl "https://raw.githubusercontent.com/$Repo/$Branch/$betaName.sig"
         $betaManifest.translation = (($manifest.translation | ConvertTo-Json -Depth 40) | ConvertFrom-Json)
         $betaManifest.channel = "beta"
 
@@ -460,6 +468,10 @@ try {
             $pendingFiles["$betaName.sig"] = $betaSignature
         }
         $manifestNamesToVerify += $betaName
+    }
+
+    if ($signManifest) {
+        Remove-Item -LiteralPath $privateKey -Force -ErrorAction SilentlyContinue
     }
 
     $metadataPath = Join-Path $tempDir "translation-manifest.json"
@@ -510,3 +522,4 @@ finally {
         Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
+
