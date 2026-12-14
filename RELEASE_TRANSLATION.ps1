@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Position = 0)]
     [string]$Version,
     [ValidateSet("stable", "beta")]
@@ -18,19 +18,21 @@ $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot "tools/ManifestPublicationPolicy.ps1")
 
+$Channel = $Channel.ToLowerInvariant()
+$utf8 = [Text.UTF8Encoding]::new($false, $true)
+$project = Join-Path $PSScriptRoot "tools/ManifestSigner/ManifestSigner.csproj"
+$signer = Join-Path $PSScriptRoot "tools/ManifestSigner/bin/Release/net10.0/ManifestSigner.dll"
 $Repo = "Skileton95/IceAndFlame-Updates"
 $Branch = "main"
 $PackageDir = Join-Path $PSScriptRoot "package"
 
 $ManifestName = switch ($Channel) {
     "beta" { "manifest-beta.json" }
-    "dev" { "manifest-dev.json" }
     default { "manifest.json" }
 }
 
 $TagPrefix = switch ($Channel) {
     "beta" { "translation-beta-" }
-    "dev" { "translation-dev-" }
     default { "translation-" }
 }
 
@@ -78,7 +80,8 @@ function Get-Sha256Lower {
 
 function Test-VersionFormat {
     param([string]$Value)
-    return $Value -match '^\d+\.\d+\.\d+$'
+    $parsed = $null
+    return $Value -cmatch '\A[0-9]+\.[0-9]+\.[0-9]+\z' -and [version]::TryParse($Value, [ref]$parsed)
 }
 
 function Read-RemoteManifest {
@@ -89,34 +92,18 @@ function Read-RemoteManifest {
     $response = $responseJson | ConvertFrom-Json
     $base64 = ([string]$response.content) -replace "\s", ""
     $bytes = [Convert]::FromBase64String($base64)
+    $expectedChannel = if ($Name -ceq "manifest-beta.json") { "beta" } else { "stable" }
+    $rawPath = [IO.Path]::GetTempFileName()
+    try {
+        [IO.File]::WriteAllBytes($rawPath, $bytes)
+        & dotnet $signer check-contract $expectedChannel $rawPath | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "Invalid source manifest $Name." }
+    }
+    finally { [IO.File]::Delete($rawPath) }
     return @{
         Sha = [string]$response.sha
-        Manifest = (([Text.Encoding]::UTF8.GetString($bytes)) | ConvertFrom-Json)
+        Manifest = (($utf8.GetString($bytes)) | ConvertFrom-Json)
     }
-}
-
-function Get-RemoteFileShaOptional {
-    param([string]$Path)
-    $old = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = "Continue"
-        $json = (& gh api "repos/$Repo/contents/${Path}?ref=$Branch" 2>$null)
-        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace([string]$json)) { return "" }
-        return [string](($json | ConvertFrom-Json).sha)
-    }
-    finally { $ErrorActionPreference = $old }
-}
-
-function Put-RemoteFile {
-    param([string]$Path, [string]$Message, [byte[]]$Bytes, [string]$ExistingSha = "")
-    $payload = @{
-        message = $Message
-        content = [Convert]::ToBase64String($Bytes)
-        branch = $Branch
-    }
-    if (-not [string]::IsNullOrWhiteSpace($ExistingSha)) { $payload.sha = $ExistingSha }
-    ($payload | ConvertTo-Json) | gh api --method PUT "repos/$Repo/contents/$Path" --input - | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "Unable to update '$Path' on GitHub." }
 }
 
 function Ensure-Property {
@@ -210,6 +197,9 @@ Write-Host " Channel: $Channel" -ForegroundColor Yellow
 Write-Host "==========================================" -ForegroundColor DarkGray
 
 Require-Command "gh"
+Require-Command "dotnet"
+& dotnet build $project -c Release --nologo
+if ($LASTEXITCODE -ne 0) { throw "Manifest validator build failed." }
 Write-Step "Checking GitHub authentication"
 & gh auth status --hostname github.com
 if ($LASTEXITCODE -ne 0) { throw "GitHub CLI is not authenticated. Run: gh auth login" }
@@ -230,7 +220,7 @@ if ($null -eq $manifest.translation -or $null -eq $manifest.translation.files) {
 # Validate signing for every manifest before uploading or replacing any assets.
 # A transition signature is already required by clients that contain the key,
 # even while signatureRequired remains false for older-client bootstrap.
-$signingKey = Get-ValidatedManifestSigningKey -PublicKeyPem $env:MANIFEST_SIGNING_PUBLIC_KEY_PEM -PrivateKeyPem $env:MANIFEST_SIGNING_PRIVATE_KEY_PEM -SignerProject (Join-Path $PSScriptRoot "tools/ManifestSigner/ManifestSigner.csproj")
+$signingKey = Get-ValidatedManifestSigningKey -PublicKeyPem $env:MANIFEST_SIGNING_PUBLIC_KEY_PEM -PrivateKeyPem $env:MANIFEST_SIGNING_PRIVATE_KEY_PEM -SignerProject $project
 $publicationPolicy = Resolve-ManifestPublicationPolicy -Manifest $manifest -SigningKey $signingKey -RequiredSetting $env:MANIFEST_SIGNATURE_REQUIRED
 $betaRemotePreflight = $null
 $betaPublicationPolicy = $null
@@ -257,7 +247,7 @@ if (-not $Force -and [version]$Version -le [version]$currentVersion) {
 if ([string]::IsNullOrWhiteSpace($ReleaseNotes)) {
     $notesPath = Join-Path $PackageDir "RELEASE_NOTES.txt"
     if (Test-Path -LiteralPath $notesPath -PathType Leaf) {
-        $ReleaseNotes = (Get-Content -LiteralPath $notesPath -Raw).Trim()
+        $ReleaseNotes = [IO.File]::ReadAllText($notesPath, $utf8).Trim()
     }
 }
 if ([string]::IsNullOrWhiteSpace($ReleaseNotes)) {
@@ -287,7 +277,6 @@ foreach ($file in $resolvedFiles) {
 $tag = "$TagPrefix$Version"
 $title = switch ($Channel) {
     "beta" { "ICE AND FLAME Translation $Version BETA" }
-    "dev" { "ICE AND FLAME Translation $Version DEV" }
     default { "ICE AND FLAME Translation $Version" }
 }
 $releaseBaseUrl = "https://github.com/$Repo/releases/download/$tag"
@@ -339,39 +328,6 @@ try {
         $assets += $assetPath
     }
 
-    Write-Step "Publishing GitHub Release $tag"
-    if ($releaseExists) {
-        Invoke-Gh (@("release", "upload", $tag) + $assets + @("--repo", $Repo, "--clobber"))
-    }
-    else {
-        $releaseArgs = @("release", "create", $tag) + $assets + @(
-            "--repo", $Repo,
-            "--target", $Branch,
-            "--title", $title,
-            "--notes", $ReleaseNotes
-        )
-        if ($Channel -ne "stable") { $releaseArgs += "--prerelease" }
-        Invoke-Gh $releaseArgs
-    }
-
-    Write-Step "Verifying release assets"
-    $releaseJson = (& gh release view $tag --repo $Repo --json tagName,assets)
-    if ($LASTEXITCODE -ne 0) { throw "Unable to read back release '$tag'." }
-    $releaseData = $releaseJson | ConvertFrom-Json
-    $assetNames = @($releaseData.assets | ForEach-Object { $_.name })
-    foreach ($file in $resolvedFiles) {
-        if ($assetNames -notcontains $file.ReleaseName) {
-            throw "Release verification failed: '$($file.ReleaseName)' is missing."
-        }
-    }
-
-    $verifyDir = Join-Path $tempDir "verify-assets"
-    New-Item -ItemType Directory -Path $verifyDir -Force | Out-Null
-    foreach ($file in $resolvedFiles) {
-        Invoke-Gh @("release", "download", $tag, "--repo", $Repo, "--pattern", $file.ReleaseName, "--dir", $verifyDir, "--clobber")
-        if ((Get-Sha256Lower (Join-Path $verifyDir $file.ReleaseName)) -ne $file.Sha256) { throw "Published asset SHA-256 mismatch." }
-    }
-
     Write-Step "Updating $ManifestName"
     Ensure-Property $manifest "schemaVersion" 3
     Ensure-Property $manifest "channel" $Channel
@@ -413,19 +369,21 @@ try {
     $json = ($manifest | ConvertTo-Json -Depth 40) + [Environment]::NewLine
     [IO.File]::WriteAllText($manifestPath, $json, [Text.UTF8Encoding]::new($false))
 
-    $localManifestCheck = (Get-Content -LiteralPath $manifestPath -Raw) | ConvertFrom-Json
+    $localManifestCheck = [IO.File]::ReadAllText($manifestPath, $utf8) | ConvertFrom-Json
     Assert-TranslationManifest -Manifest $localManifestCheck -Name $ManifestName -ExpectedFiles $resolvedFiles -ExpectedVersion $Version
 
+    $publicPath = ""
     $signaturePath = ""
     if ($signManifest) {
         Write-Step "Signing $ManifestName"
-        Require-Command "dotnet"
+        $publicPath = Join-Path $tempDir "manifest-public.pem"
+        [IO.File]::WriteAllText($publicPath, $signingKey.PublicKeyPem, $utf8)
 
         $privateKey = Join-Path $tempDir "manifest-private.pem"
         $signaturePath = Join-Path $tempDir "$ManifestName.sig"
         [IO.File]::WriteAllText($privateKey, $env:MANIFEST_SIGNING_PRIVATE_KEY_PEM, [Text.UTF8Encoding]::new($false))
 
-        & dotnet run --project (Join-Path $PSScriptRoot "tools\ManifestSigner\ManifestSigner.csproj") --configuration Release -- sign $privateKey $manifestPath $signaturePath
+        & dotnet $signer sign $privateKey $manifestPath $signaturePath
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path $signaturePath)) { throw "Manifest signing failed." }
     }
 
@@ -456,14 +414,14 @@ try {
         $betaJson = ($betaManifest | ConvertTo-Json -Depth 40) + [Environment]::NewLine
         [IO.File]::WriteAllText($betaManifestPath, $betaJson, [Text.UTF8Encoding]::new($false))
 
-        $betaLocalCheck = (Get-Content -LiteralPath $betaManifestPath -Raw) | ConvertFrom-Json
+        $betaLocalCheck = [IO.File]::ReadAllText($betaManifestPath, $utf8) | ConvertFrom-Json
         Assert-TranslationManifest -Manifest $betaLocalCheck -Name $betaName -ExpectedFiles $resolvedFiles -ExpectedVersion $Version
 
         $pendingFiles[$betaName] = $betaManifestPath
         $expectedHashes[$betaName] = $betaRemote.Sha
         if ($signManifest) {
             $betaSignature = Join-Path $tempDir "$betaName.sig"
-            & dotnet run --project (Join-Path $PSScriptRoot "tools/ManifestSigner/ManifestSigner.csproj") --configuration Release -- sign $privateKey $betaManifestPath $betaSignature
+            & dotnet $signer sign $privateKey $betaManifestPath $betaSignature
             if ($LASTEXITCODE -ne 0) { throw "Beta manifest signing failed." }
             $pendingFiles["$betaName.sig"] = $betaSignature
         }
@@ -471,13 +429,49 @@ try {
     }
 
     if ($signManifest) {
-        Remove-Item -LiteralPath $privateKey -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $privateKey -Force -ErrorAction Stop
+    }
+
+    # Both the final bytes and any detached proof must pass before the first release write.
+    & (Join-Path $PSScriptRoot "tools/Assert-ManifestFiles.ps1") -Files $pendingFiles -PublicKeyPath $publicPath
+
+    Write-Step "Publishing GitHub Release $tag"
+    if ($releaseExists) {
+        Invoke-Gh (@("release", "upload", $tag) + $assets + @("--repo", $Repo, "--clobber"))
+    }
+    else {
+        $releaseArgs = @("release", "create", $tag) + $assets + @(
+            "--repo", $Repo,
+            "--target", $Branch,
+            "--title", $title,
+            "--notes", $ReleaseNotes
+        )
+        if ($Channel -ne "stable") { $releaseArgs += "--prerelease" }
+        Invoke-Gh $releaseArgs
+    }
+
+    Write-Step "Verifying release assets"
+    $releaseJson = (& gh release view $tag --repo $Repo --json tagName,assets)
+    if ($LASTEXITCODE -ne 0) { throw "Unable to read back release '$tag'." }
+    $releaseData = $releaseJson | ConvertFrom-Json
+    $assetNames = @($releaseData.assets | ForEach-Object { $_.name })
+    foreach ($file in $resolvedFiles) {
+        if ($assetNames -notcontains $file.ReleaseName) {
+            throw "Release verification failed: '$($file.ReleaseName)' is missing."
+        }
+    }
+
+    $verifyDir = Join-Path $tempDir "verify-assets"
+    New-Item -ItemType Directory -Path $verifyDir -Force | Out-Null
+    foreach ($file in $resolvedFiles) {
+        Invoke-Gh @("release", "download", $tag, "--repo", $Repo, "--pattern", $file.ReleaseName, "--dir", $verifyDir, "--clobber")
+        if ((Get-Sha256Lower (Join-Path $verifyDir $file.ReleaseName)) -ne $file.Sha256) { throw "Published asset SHA-256 mismatch." }
     }
 
     $metadataPath = Join-Path $tempDir "translation-manifest.json"
     [IO.File]::WriteAllText($metadataPath, ($manifest.translation | ConvertTo-Json -Depth 40), [Text.UTF8Encoding]::new($false))
     Invoke-Gh @("release", "upload", $tag, $metadataPath, "--repo", $Repo, "--clobber")
-    & (Join-Path $PSScriptRoot "tools/Commit-RemoteFiles.ps1") -Repo $Repo -Branch $Branch -Message "Release $Channel translation $Version" -Files $pendingFiles -ExpectedHashes $expectedHashes
+    & (Join-Path $PSScriptRoot "tools/Commit-RemoteFiles.ps1") -Repo $Repo -Branch $Branch -Message "Release $Channel translation $Version" -Files $pendingFiles -ExpectedHashes $expectedHashes -PublicKeyPath $publicPath
 
     Write-Step "Verifying committed manifests"
     foreach ($name in $manifestNamesToVerify) {

@@ -6,7 +6,6 @@
 
 - `manifest.json` — Stable.
 - `manifest-beta.json` — Beta.
-- `manifest-dev.json` — Dev.
 
 Все манифесты используют schema 3. Патчер и русификатор имеют независимые версии.
 
@@ -31,12 +30,6 @@ Beta:
 
 ```bat
 RELEASE_TRANSLATION.cmd 0.0.2 -Channel beta
-```
-
-Dev:
-
-```bat
-RELEASE_TRANSLATION.cmd 0.0.2 -Channel dev
 ```
 
 Минимальная версия патчера:
@@ -79,19 +72,14 @@ RELEASE_TRANSLATION.cmd 0.0.2 -Force
 
 ## Что делает RELEASE_TRANSLATION
 
-Скрипт:
+Для локальной проверки этой ветки используйте только команды из раздела «Требования». Команда выпуска обращается к рабочему репозиторию. По умолчанию выбран Stable с синхронизацией перевода в Beta. Для Beta создаётся предварительный выпуск.
 
-- проверяет GitHub CLI и авторизацию;
-- читает нужный Stable/Beta/Dev manifest;
-- валидирует номер версии;
-- находит оба `.pak`;
-- считает SHA-256;
-- создаёт GitHub Release и загружает assets;
-- обновляет URL, mirrors, hashes, Release Notes, `minPatcherVersion` и диапазон game build;
-- при наличии RSA-ключей подписывает manifest;
-- проверяет опубликованный manifest.
+1. Скрипт проверяет GitHub CLI, собирает валидатор и проверяет структуру исходного JSON до преобразования в объекты PowerShell.
+2. Для обоих PAK вычисляет SHA-256, формирует окончательные JSON в UTF-8 без BOM и при наличии ключей создаёт подписи. Файл `package/RELEASE_NOTES.txt` должен быть в UTF-8.
+3. До загрузки проверяет каждый документ и подпись. Затем загружает файлы и сверяет SHA-256 при обратном скачивании.
+4. Передаёт JSON и подписи как отдельные Git blobs в base64. До смены указателя ветки сверяет идентификаторы, байты и подписи скачанных объектов. Проверяет результат в репозитории и доступность перевода через CDN.
 
-Beta и Dev releases создаются как prerelease.
+Обновление файлов в Git и загрузка в Releases выполняются отдельно. Повторный запуск с `-Force` может заменить опубликованные файлы. Если проверка после загрузки не завершилась, сначала проверьте состояние тега и манифеста.
 
 ## Подпись manifest
 
@@ -102,15 +90,14 @@ MANIFEST_SIGNING_PRIVATE_KEY_PEM
 MANIFEST_SIGNING_PUBLIC_KEY_PEM
 ```
 
-Если оба ключа заданы, manifest получает `signatureRequired=true` и рядом публикуется файл:
+Пара ключей включает подпись. В переходный период `signatureRequired` может оставаться `false`. Обязательность задаётся через `MANIFEST_SIGNATURE_REQUIRED=true` или наследуется от действующего документа. Сопутствующие файлы подписи для двух каналов имеют следующие имена.
 
 ```text
 manifest.json.sig
 manifest-beta.json.sig
-manifest-dev.json.sig
 ```
 
-Приватный ключ в Git не хранится.
+Для проверки подписанного канала в CI нужна переменная репозитория `MANIFEST_BETA_PUBLIC_KEY_PEM` или `MANIFEST_STABLE_PUBLIC_KEY_PEM` с доверенным открытым ключом SPKI. При заданной переменной отсутствие подписи останавливает проверку. Закрытый ключ нельзя загружать в Git, передавать в переменные CI или использовать в тестах.
 
 ## Schema 3
 
@@ -129,9 +116,9 @@ manifest-dev.json.sig
 В GitHub Actions выполняются следующие проверки.
 
 - синтаксис `RELEASE_TRANSLATION.ps1`;
-- сборку `tools/ManifestSigner` и проверку подписи точных байтов Beta на временном ключе;
-- `manifest.json` и `manifest-beta.json`;
-- обязательные поля schema 3.
+- сборка `tools/ManifestSigner` и проверка подписи на временном ключе;
+- проверка схемы 3, канала, версий, адресов, зеркал, хешей, комплекта PAK и подписей обоих манифестов;
+- передача точных байтов через имитацию GitHub API в Windows PowerShell 5.1 и PowerShell 7.
 
 ## Требования
 
@@ -140,6 +127,7 @@ manifest-dev.json.sig
 ```powershell
 dotnet build tools/ManifestSigner/ManifestSigner.csproj -c Release
 pwsh -NoProfile -File ./tools/Test-ManifestSigner.ps1
+pwsh -NoProfile -File ./tools/Test-ManifestPublication.ps1
 ```
 
 Для операций с GitHub нужен авторизованный GitHub CLI.

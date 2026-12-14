@@ -2,11 +2,56 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
+if ((args.Length is 3 or 5 && args[0] == "validate-manifest") ||
+    (args.Length == 3 && args[0] == "check-contract"))
+{
+    try
+    {
+        var bytes = await File.ReadAllBytesAsync(args[2]);
+        var id = IceAndFlame.ManifestContract.ValidatePublication(bytes, args[1]);
+        // Check the raw input before PowerShell can fold duplicate JSON keys.
+        // This read-only operation is not a signature or authorization check.
+        if (args[0] == "check-contract") return 0;
+        if ((id.Length != 0) != (args.Length == 5))
+            throw new InvalidDataException("A signed manifest and its proof must be supplied together.");
+        if (args.Length == 5)
+        {
+            var pem = await File.ReadAllTextAsync(args[3], Encoding.UTF8);
+            if (!IsPublicKey(pem)) throw new InvalidDataException("Expected a single public key.");
+            using var verifier = RSA.Create();
+            verifier.ImportFromPem(pem);
+            var canonical = Encoding.UTF8.GetBytes(verifier.ExportSubjectPublicKeyInfoPem());
+            var expected = "rsa-sha256-" + Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
+            var proof = Convert.FromBase64String(Encoding.ASCII.GetString(await File.ReadAllBytesAsync(args[4])));
+            if (verifier.KeySize < 2048 || id != expected ||
+                !verifier.VerifyData(bytes, proof, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+                throw new InvalidDataException("Manifest signature verification failed.");
+        }
+        Console.WriteLine("Manifest verified.");
+        return 0;
+    }
+    catch (InvalidDataException ex)
+    {
+        Console.Error.WriteLine(ex.Message);
+        return 1;
+    }
+    catch
+    {
+        Console.Error.WriteLine("Cannot validate manifest, public key or proof.");
+        return 1;
+    }
+}
+
+static bool IsPublicKey(string pem) => Regex.IsMatch(pem,
+    @"\A\s*-----BEGIN PUBLIC KEY-----\s*[A-Za-z0-9+/=\r\n\t ]+-----END PUBLIC KEY-----\s*\z");
+
 if (args.Length != 4 ||
     (!string.Equals(args[0], "sign", StringComparison.OrdinalIgnoreCase) &&
      !string.Equals(args[0], "validate-pair", StringComparison.OrdinalIgnoreCase)))
 {
     Console.Error.WriteLine("Usage: ManifestSigner sign <private-key.pem> <input.json> <output.sig>");
+    Console.Error.WriteLine("       ManifestSigner validate-manifest <channel> <file.json> [<public.pem> <file.sig>]");
+    Console.Error.WriteLine("       ManifestSigner check-contract <channel> <file.json>");
     Console.Error.WriteLine("       ManifestSigner validate-pair <public-key.pem> <private-key.pem> <canonical-public.pem>");
     return 2;
 }
@@ -19,8 +64,7 @@ try
         var privatePem = await File.ReadAllTextAsync(args[2], Encoding.UTF8);
         // Only a single public SPKI PEM is eligible to become an embedded trust
         // anchor. A private key or mixed PEM input must never enter the binary.
-        if (!Regex.IsMatch(publicPem,
-                @"\A\s*-----BEGIN PUBLIC KEY-----\s*[A-Za-z0-9+/=\r\n\t ]+-----END PUBLIC KEY-----\s*\z"))
+        if (!IsPublicKey(publicPem))
             throw new InvalidDataException("A single public SPKI PEM is required.");
         if (!privatePem.Contains("-----BEGIN PRIVATE KEY-----", StringComparison.Ordinal) &&
             !privatePem.Contains("-----BEGIN RSA PRIVATE KEY-----", StringComparison.Ordinal))

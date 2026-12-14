@@ -8,6 +8,8 @@ on:
       - "RELEASE_TRANSLATION.cmd"
       - "manifest.json"
       - "manifest-beta.json"
+      - "manifest*.json.sig"
+      - ".gitattributes"
       - "tools/**"
       - "global.json"
       - ".github/workflows/validate-update-tools.yml"
@@ -50,29 +52,29 @@ jobs:
         shell: pwsh
         run: ./tools/Test-ManifestSigner.ps1
 
-      - name: Validate manifests
+      - name: Test contract, detached proof and mocked Git transport under PowerShell 5.1 and 7
         shell: pwsh
+        run: ./tools/Test-ManifestPublication.ps1
+
+      - name: Validate exact manifest bytes and any detached proofs
+        shell: pwsh
+        env:
+          BETA_PUBLIC_PEM: ${{ vars.MANIFEST_BETA_PUBLIC_KEY_PEM }}
+          STABLE_PUBLIC_PEM: ${{ vars.MANIFEST_STABLE_PUBLIC_KEY_PEM }}
         run: |
-          foreach ($path in @("manifest.json", "manifest-beta.json")) {
-            $manifest = Get-Content $path -Raw | ConvertFrom-Json
-
-            if ($manifest.schemaVersion -lt 3) { throw "${path}: schemaVersion must be >= 3" }
-            if ([string]::IsNullOrWhiteSpace([string]$manifest.channel)) { throw "${path}: channel is missing" }
-            if ($null -eq $manifest.security) { throw "${path}: security section is missing" }
-            if ($null -eq $manifest.support) { throw "${path}: support section is missing" }
-            if ($null -eq $manifest.patcher -or $null -eq $manifest.translation) { throw "${path}: missing patcher/translation sections" }
-            if ($null -eq $manifest.patcher.rolloutPercent) { throw "${path}: rolloutPercent is missing" }
-            if ([int]$manifest.patcher.rolloutPercent -lt 0 -or [int]$manifest.patcher.rolloutPercent -gt 100) {
-              throw "${path}: rolloutPercent must be 0..100"
+          foreach ($name in 'manifest-beta.json','manifest.json') {
+            $pem = if ($name -ceq 'manifest-beta.json') { $env:BETA_PUBLIC_PEM } else { $env:STABLE_PUBLIC_PEM }
+            $files = @{ $name = (Resolve-Path -LiteralPath $name).Path }
+            if (Test-Path -LiteralPath "$name.sig") { $files["$name.sig"] = (Resolve-Path -LiteralPath "$name.sig").Path }
+            $key = ''
+            try {
+              if ($pem) {
+                $key = [IO.Path]::GetTempFileName()
+                [IO.File]::WriteAllText($key, $pem, [Text.UTF8Encoding]::new($false))
+              }
+              ./tools/Assert-ManifestFiles.ps1 -Files $files -PublicKeyPath $key
+              Write-Host "$name OK"
+            } finally {
+              if ($key) { [IO.File]::Delete($key) }
             }
-            if ($null -eq $manifest.patcher.blockedVersions) { throw "${path}: blockedVersions is missing" }
-            if ($null -eq $manifest.translation.game) { throw "${path}: game compatibility section is missing" }
-            if (@($manifest.translation.files).Count -lt 1) { throw "${path}: translation.files is empty" }
-
-            foreach ($file in $manifest.translation.files) {
-              if ([string]::IsNullOrWhiteSpace([string]$file.name)) { throw "${path}: file name is empty" }
-              if ([string]::IsNullOrWhiteSpace([string]$file.sha256)) { throw "${path}: sha256 is empty for $($file.name)" }
-            }
-
-            Write-Host "$path OK"
           }
