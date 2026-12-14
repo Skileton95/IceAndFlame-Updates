@@ -105,3 +105,13 @@ pwsh -NoProfile -File ./tools/Test-ManifestPublication.ps1
 gh auth login
 gh auth status
 ```
+
+### Проверка подписанного каталога Beta
+
+После сборки ManifestSigner в конфигурации Release можно выполнить локальный тест из корня репозитория.
+
+```powershell
+dotnet tools/ManifestSigner/bin/Release/net10.0/ManifestSigner.dll test-beta-catalog tools/catalog-fixtures/beta-1.0.37.json tools/catalog-fixtures/translation-4.3.11.json
+```
+
+Тест проверяет точные байты публичных снимков 1.0.37 и 4.3.11. Он создаёт в памяти временные ключи, совместимую пару JSON и подписи и отдельный подписанный каталог Beta с номером ревизии, сроком действия, размерами файлов и историей. Версия 4.3.12 в этом тесте синтетическая. Файлы снимков сохраняют исходные окончания строк. Команда не подключается к GitHub, не читает ключи издателя и ничего не публикует. Рабочие манифесты остаются без изменений.

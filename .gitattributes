@@ -1,3 +1,4 @@
 # Detached signatures cover the exact committed bytes, including line endings.
 /manifest*.json -text
 /manifest*.json.sig -text
+/tools/catalog-fixtures/*.json -text whitespace=cr-at-eol

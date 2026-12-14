@@ -2,6 +2,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
+if (args.Length == 3 && args[0] == "test-beta-catalog")
+{
+    IceAndFlame.BetaCatalogLab.Run(args[1], args[2]);
+    return 0;
+}
+
 // Never let a stale signature or a changed inherited section authorize a new
 // translation. Verify and sign the very same in-memory byte arrays.
 if (args.Length == 6 && args[0] == "sign-translation")

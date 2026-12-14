@@ -48,6 +48,12 @@ jobs:
           dotnet build "tools/ManifestSigner/ManifestSigner.csproj" -c Release --nologo
           if ($LASTEXITCODE -ne 0) { throw 'Manifest signer build failed.' }
 
+      - name: Exercise both Beta formats on fixed historical inputs with disposable keys
+        shell: pwsh
+        run: |
+          dotnet tools/ManifestSigner/bin/Release/net10.0/ManifestSigner.dll test-beta-catalog tools/catalog-fixtures/beta-1.0.37.json tools/catalog-fixtures/translation-4.3.11.json
+          if ($LASTEXITCODE -ne 0) { throw 'Beta catalog lab failed.' }
+
       - name: Verify the Beta signature format with an ephemeral key
         shell: pwsh
         run: ./tools/Test-ManifestSigner.ps1
