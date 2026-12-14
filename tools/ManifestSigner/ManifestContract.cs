@@ -15,8 +15,11 @@ namespace IceAndFlame
         private const string Raw = "https://raw.githubusercontent.com/Skileton95/IceAndFlame-Updates/main/";
         private static readonly string[] Packages = { "~RU_PATCH_1_P.pak", "~RU_QFONT.pak" };
 
-        public static bool OwnsPackage(string name) =>
-            Packages.Contains(name, StringComparer.OrdinalIgnoreCase);
+        // Historical installations can lack the leading tilde. No other
+        // prefix, whitespace normalization or generic language marker is safe.
+        public static bool OwnsPackage(string? name) =>
+            Packages.Any(p => string.Equals(name, p, StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(name, p.Substring(1), StringComparison.OrdinalIgnoreCase));
 
         private static void Require(bool ok, string field)
         {
@@ -58,7 +61,11 @@ namespace IceAndFlame
 
         private static IEnumerable<string> Strings(JsonElement obj, string name)
         {
-            if (!obj.TryGetProperty(name, out var list) || list.ValueKind == JsonValueKind.Null) yield break;
+            // These optional fields are bound case-insensitively by the client.
+            // CheckNames already rejected ambiguous variants of the same key.
+            var list = obj.EnumerateObject().FirstOrDefault(p =>
+                string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)).Value;
+            if (list.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null) yield break;
             Require(list.ValueKind == JsonValueKind.Array, name);
             foreach (var value in list.EnumerateArray())
             {

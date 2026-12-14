@@ -6,7 +6,7 @@ $Signer = (Resolve-Path -LiteralPath $Signer).Path
 $contract = [IO.File]::ReadAllText("$PSScriptRoot/ManifestSigner/ManifestContract.cs").Replace([string][char]13, '')
 $utf8 = [Text.UTF8Encoding]::new($false, $true)
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($utf8.GetBytes($contract)))
-if ($hash -cne 'D88A8CD4E369626F249D5C91369D2C21378A8D20B4751F1357F1468D3A0604E1') { throw 'Unexpected shared validation contract revision.' }
+if ($hash -cne '041540BC6D4CDD7158D738D5D29833BEE93A84FC126434EC9183E5076F662FB5') { throw 'Unexpected shared validation contract revision.' }
 $root = Join-Path ([IO.Path]::GetTempPath()) ('manifest-tests-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $root
 $rsa = [Security.Cryptography.RSA]::Create(2048)
@@ -37,6 +37,10 @@ try {
         hash = { $m.patcher.sha256 = 'a' }
         nonhex = { $m.translation.files[0].sha256 = 'z'*64 }
         mirror = { $m.translation.files[0].urls = @('http://mirror.invalid/a') }
+        caseMirror = {
+            $m.patcher.PSObject.Properties.Remove('urls')
+            $m.patcher | Add-Member -NotePropertyName 'Urls' -NotePropertyValue @('http://mirror.invalid/a')
+        }
         userInfo = { $m.patcher.urls = @('https://user@mirror.invalid/a') }
         support = { $m.support.statusUrl = 'file:///path' }
         role = { $m.patcher.url = $m.translation.files[0].url }
