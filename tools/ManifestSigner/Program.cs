@@ -2,6 +2,39 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
+// Never let a stale signature or a changed inherited section authorize a new
+// translation. Verify and sign the very same in-memory byte arrays.
+if (args.Length == 6 && args[0] == "sign-translation")
+{
+    try
+    {
+        var source = await File.ReadAllBytesAsync(args[2]);
+        var candidate = await File.ReadAllBytesAsync(args[4]);
+        var id = IceAndFlame.ManifestContract.ValidatePublication(source, "beta");
+        var newId = IceAndFlame.ManifestContract.ValidatePublication(candidate, "beta");
+        var pem = await File.ReadAllTextAsync(args[1], Encoding.UTF8);
+        var previousProof = Convert.FromBase64String(Encoding.ASCII.GetString(await File.ReadAllBytesAsync(args[3])));
+        using var verifier = TrustedKey(pem, id);
+        if (newId != id || !verifier.VerifyData(source, previousProof, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+            throw new InvalidDataException("Untrusted Beta base.");
+        IceAndFlame.BetaChanges.Check(source, candidate, "translation");
+        var secret = Environment.GetEnvironmentVariable("MANIFEST_SIGNING_PRIVATE_KEY_PEM");
+        Environment.SetEnvironmentVariable("MANIFEST_SIGNING_PRIVATE_KEY_PEM", null);
+        using var signingKey = RSA.Create();
+        signingKey.ImportFromPem(secret ?? "");
+        var signed = signingKey.SignData(candidate, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        if (!verifier.VerifyData(candidate, signed, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+            throw new InvalidDataException("Signing identity mismatch.");
+        await File.WriteAllTextAsync(args[5], Convert.ToBase64String(signed), new UTF8Encoding(false));
+        return 0;
+    }
+    catch
+    {
+        Console.Error.WriteLine("Translation signing failed. Check the trusted base, allowed changes and key pair.");
+        return 1;
+    }
+}
+
 if ((args.Length is 3 or 5 && args[0] == "validate-manifest") ||
     (args.Length == 3 && args[0] == "check-contract"))
 {
@@ -17,14 +50,9 @@ if ((args.Length is 3 or 5 && args[0] == "validate-manifest") ||
         if (args.Length == 5)
         {
             var pem = await File.ReadAllTextAsync(args[3], Encoding.UTF8);
-            if (!IsPublicKey(pem)) throw new InvalidDataException("Expected a single public key.");
-            using var verifier = RSA.Create();
-            verifier.ImportFromPem(pem);
-            var canonical = Encoding.UTF8.GetBytes(verifier.ExportSubjectPublicKeyInfoPem());
-            var expected = "rsa-sha256-" + Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
+            using var verifier = TrustedKey(pem, id);
             var proof = Convert.FromBase64String(Encoding.ASCII.GetString(await File.ReadAllBytesAsync(args[4])));
-            if (verifier.KeySize < 2048 || id != expected ||
-                !verifier.VerifyData(bytes, proof, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+            if (!verifier.VerifyData(bytes, proof, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
                 throw new InvalidDataException("Manifest signature verification failed.");
         }
         Console.WriteLine("Manifest verified.");
@@ -42,6 +70,25 @@ if ((args.Length is 3 or 5 && args[0] == "validate-manifest") ||
     }
 }
 
+static RSA TrustedKey(string pem, string id)
+{
+    if (!IsPublicKey(pem)) throw new InvalidDataException("Expected a single public key.");
+    var verifier = RSA.Create();
+    try
+    {
+        verifier.ImportFromPem(pem);
+        var canonical = Encoding.UTF8.GetBytes(verifier.ExportSubjectPublicKeyInfoPem());
+        var expected = "rsa-sha256-" + Convert.ToHexString(SHA256.HashData(canonical)).ToLowerInvariant();
+        if (verifier.KeySize < 2048 || id != expected) throw new InvalidDataException("Untrusted signing identity.");
+        return verifier;
+    }
+    catch
+    {
+        verifier.Dispose();
+        throw;
+    }
+}
+
 static bool IsPublicKey(string pem) => Regex.IsMatch(pem,
     @"\A\s*-----BEGIN PUBLIC KEY-----\s*[A-Za-z0-9+/=\r\n\t ]+-----END PUBLIC KEY-----\s*\z");
 
@@ -52,6 +99,7 @@ if (args.Length != 4 ||
     Console.Error.WriteLine("Usage: ManifestSigner sign <private-key.pem> <input.json> <output.sig>");
     Console.Error.WriteLine("       ManifestSigner validate-manifest <channel> <file.json> [<public.pem> <file.sig>]");
     Console.Error.WriteLine("       ManifestSigner check-contract <channel> <file.json>");
+    Console.Error.WriteLine("       ManifestSigner sign-translation <public.pem> <base.json> <base.sig> <candidate.json> <candidate.sig>");
     Console.Error.WriteLine("       ManifestSigner validate-pair <public-key.pem> <private-key.pem> <canonical-public.pem>");
     return 2;
 }

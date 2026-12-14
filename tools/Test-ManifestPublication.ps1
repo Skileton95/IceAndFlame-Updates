@@ -77,10 +77,14 @@ try {
         [IO.File]::WriteAllBytes("$root/$style.json", $data)
         [IO.File]::WriteAllText("$root/$style.sig", [Convert]::ToBase64String($proof), $utf8)
     }
-    foreach ($shell in 'pwsh','powershell.exe') {
-        & $shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PSScriptRoot/Test-ManifestTransport.ps1" -Root $root -Signer $Signer
-        if ($LASTEXITCODE -ne 0) { throw "$shell transport checks failed." }
-    }
+    $previous = $env:MANIFEST_SIGNING_PRIVATE_KEY_PEM
+    try {
+        $env:MANIFEST_SIGNING_PRIVATE_KEY_PEM = $rsa.ExportPkcs8PrivateKeyPem()
+        foreach ($shell in 'pwsh','powershell.exe') {
+            & $shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PSScriptRoot/Test-ManifestTransport.ps1" -Root $root -Signer $Signer
+            if ($LASTEXITCODE -ne 0) { throw "$shell transport checks failed." }
+        }
+    } finally { $env:MANIFEST_SIGNING_PRIVATE_KEY_PEM = $previous }
 } finally {
     $rsa.Dispose()
     Remove-Item -LiteralPath $root -Force -Recurse
