@@ -2,13 +2,14 @@ name: Validate update tooling
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta/dotnet-10-validation]
     paths:
       - "RELEASE_TRANSLATION.ps1"
       - "RELEASE_TRANSLATION.cmd"
       - "manifest.json"
       - "manifest-beta.json"
       - "tools/**"
+      - "global.json"
       - ".github/workflows/validate-update-tools.yml"
   pull_request:
   workflow_dispatch:
@@ -18,13 +19,16 @@ permissions:
 
 jobs:
   validate:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          dotnet-version: "8.0.x"
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          global-json-file: global.json
 
       - name: Parse PowerShell publisher
         shell: pwsh
@@ -35,7 +39,16 @@ jobs:
       - name: Build manifest signer
         shell: pwsh
         run: |
+          $expected = (Get-Content global.json -Raw | ConvertFrom-Json).sdk.version
+          $sdk = dotnet --version
+          if ($LASTEXITCODE -ne 0 -or $sdk -ne $expected) { throw "Expected .NET SDK $expected." }
+          Write-Host "Using .NET SDK $sdk"
           dotnet build "tools/ManifestSigner/ManifestSigner.csproj" -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest signer build failed.' }
+
+      - name: Verify the Beta signature format with an ephemeral key
+        shell: pwsh
+        run: ./tools/Test-ManifestSigner.ps1
 
       - name: Validate manifests
         shell: pwsh

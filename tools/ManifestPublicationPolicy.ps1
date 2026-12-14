@@ -1,5 +1,5 @@
 # Shared by patcher and translation publication. Compatible with Windows
-# PowerShell 5.1: PEM cryptography runs in the existing .NET 8 signer tool.
+# PowerShell 5.1 delegates PEM operations to the .NET 10 signer.
 
 function ConvertTo-ManifestRequiredSetting {
     param([AllowNull()][AllowEmptyString()][string]$Value)
@@ -29,7 +29,7 @@ function Get-ValidatedManifestSigningKey {
         throw "The public-key setting must contain only one BEGIN PUBLIC KEY PEM block."
     }
     if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-        throw "The .NET 8 SDK is required to validate manifest signing keys."
+        throw "The .NET 10 SDK specified in global.json is required to validate manifest signing keys."
     }
     if (-not (Test-Path -LiteralPath $SignerProject -PathType Leaf)) {
         throw "The manifest signing tool project is missing."

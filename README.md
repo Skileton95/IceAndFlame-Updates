@@ -126,16 +126,23 @@ manifest-dev.json.sig
 
 ## Автоматическая проверка репозитория
 
-GitHub Actions проверяет:
+В GitHub Actions выполняются следующие проверки.
 
 - синтаксис `RELEASE_TRANSLATION.ps1`;
-- сборку `tools/ManifestSigner`;
-- все три manifest-файла;
+- сборку `tools/ManifestSigner` и проверку подписи точных байтов Beta на временном ключе;
+- `manifest.json` и `manifest-beta.json`;
 - обязательные поля schema 3.
 
 ## Требования
 
-Нужен GitHub CLI:
+Для сборки и запуска `tools/ManifestSigner` в этой ветке нужен .NET 10 SDK из [global.json](global.json). Выполняйте команды из корня репозитория. Автономная проверка не запускает публикацию, не использует ключи выпуска и не меняет манифесты.
+
+```powershell
+dotnet build tools/ManifestSigner/ManifestSigner.csproj -c Release
+pwsh -NoProfile -File ./tools/Test-ManifestSigner.ps1
+```
+
+Для операций с GitHub нужен авторизованный GitHub CLI.
 
 ```bat
 gh auth login
