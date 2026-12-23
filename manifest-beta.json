@@ -2,12 +2,12 @@
   "schemaVersion": 3,
   "channel": "beta",
   "patcher": {
-    "version": "2.1.1",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.1-beta.1/WOJDPatcher2-Beta.exe",
+    "version": "2.1.2",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.2-beta.1/WOJDPatcher2-Beta.exe",
     "urls": [],
-    "sha256": "00c58e5813b3d6312683ccdf0444e7cd979b86ca1a227e11ca69f928f1f174cc",
+    "sha256": "26c4215df049808560ab4644aa637d7d304fd45f42debe4b7d524649a0b5e57e",
     "mandatory": false,
-    "releaseNotes": "# WOJD Patcher 2.1.1 Beta\r\n\r\n- Обновления переводов поступают только из канала Beta на GitHub.\r\n- Патчер перестал искать рабочие папки на дисках. Локальные правки не попадут в список обновлений.\r\n- Для смены перевода и отката откройте «Настройки → Перевод».\r\n- В разделе «Загрузка» можно проверить обновления переводов и патчера.",
+    "releaseNotes": "# WOJD Patcher 2.1.2 Beta\r\n\r\n- Full и Legacy поддерживают номера выпусков с 5.0.0, в том числе при откате.\r\n- Пустой каталог Full не мешает проверке классического перевода.\r\n- Первый выпуск Full с новым номером появится отдельно.",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
