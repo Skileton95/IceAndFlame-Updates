@@ -2,12 +2,12 @@
   "schemaVersion": 3,
   "channel": "beta",
   "patcher": {
-    "version": "1.0.37",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher-beta-1.0.37/WOJDPatcher-Beta.exe",
+    "version": "2.0.0",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher-beta-2.0.0/WOJDPatcher-Beta.exe",
     "urls": [],
-    "sha256": "fbf6de5402dab6b4df5b7502a8d342c61f5ec6fa6578d2d5ab6eefaedee4641e",
+    "sha256": "f5fb071611762d77336e2f4d3ca661e6097fc9c4bb11ecb9796b8c0b07ef83ea",
     "mandatory": false,
-    "releaseNotes": "# WOJD Patcher 1.0.37 Beta — Туман бессмертия\r\n\r\n- Убраны надпись «Сезон V», ссылка «Что нового в переводе» на главном экране и подпись «Русификатор» под логотипом.\r\n- Название оформления изменено на «Туман бессмертия».\r\n- В простое процент и заполнение полосы прогресса больше не показываются.\r\n- Исправлены запоздавшие сообщения проверки, из-за которых после её завершения оставалось 70%. Сообщения завершённой операции или предыдущего этапа больше не перезаписывают текущий результат.\r\n- Убраны элементы ручной настройки прокси из интерфейса.\r\n\r\nВ Beta используется общий со Stable русификатор 4.3.11.",
+    "releaseNotes": "Патчер Beta 1.0.37 при включённой проверке обновлений скачает и запустит 2.0 автоматически. Путь к EXE останется прежним. Если новый интерфейс не откроется, патчер восстановит предыдущий EXE.\n\n- Новый интерфейс с выбором Full и IceAndFlame.\n- Раздельная история откатов переводов. Для Full нужен доступный источник сборок.\n- Переход на 2.0 сам по себе не устанавливает перевод и не меняет файлы игры.\n\nВерсия канала Beta — 2.0.0, сборка 2.0.0-beta.2. Требуются Windows x64, Microsoft Edge WebView2 Runtime и доступ на запись в папку патчера.",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
@@ -39,7 +39,7 @@
     "diagnosticsUploadUrl": "",
     "statusUrl": ""
   },
-  "sourceCommit": "7c6d750df8cf745822a20c37e4035e32b138c9ab",
+  "sourceCommit": "5fd3963d57400059b64e2ab9634f70392c9e26ca",
   "security": {
     "signatureRequired": false,
     "signatureUrl": "",
