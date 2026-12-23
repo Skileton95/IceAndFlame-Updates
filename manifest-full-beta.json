@@ -1,5 +1,15 @@
 {
   "schemaVersion": 1,
   "channel": "beta",
-  "releases": []
+  "releases": [
+    {
+      "version": "20261223-223227",
+      "bytes": 205291983,
+      "sha256": "080a06ecea4544e619ed328f4861b02df91c188e974dd159c61f1c981c6f5090",
+      "manifestSha256": "016e52fa0ed3cc68b04cb5efa8734e58d2af23ca8d02a98ac3cfa1f43550ad7b",
+      "displayVersion": "5.0.0",
+      "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/full-beta-5.0.0/WOJD-Full-RU.zip",
+      "releaseNotes": "Обновление перевода Full и Legacy 5.0.0."
+    }
+  ]
 }
