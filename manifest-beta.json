@@ -2,12 +2,12 @@
   "schemaVersion": 3,
   "channel": "beta",
   "patcher": {
-    "version": "2.0.0",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher-beta-2.0.0/WOJDPatcher-Beta.exe",
+    "version": "2.0.1",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.0.1-beta.1/WOJDPatcher2-Beta.exe",
     "urls": [],
-    "sha256": "f5fb071611762d77336e2f4d3ca661e6097fc9c4bb11ecb9796b8c0b07ef83ea",
+    "sha256": "2702c5175c4eace26567c8205eef72a23b67e9c25d3c6f5f3993ee3cf09456ff",
     "mandatory": false,
-    "releaseNotes": "Патчер Beta 1.0.37 при включённой проверке обновлений скачает и запустит 2.0 автоматически. Путь к EXE останется прежним. Если новый интерфейс не откроется, патчер восстановит предыдущий EXE.\n\n- Новый интерфейс с выбором Full и IceAndFlame.\n- Раздельная история откатов переводов. Для Full нужен доступный источник сборок.\n- Переход на 2.0 сам по себе не устанавливает перевод и не меняет файлы игры.\n\nВерсия канала Beta — 2.0.0, сборка 2.0.0-beta.2. Требуются Windows x64, Microsoft Edge WebView2 Runtime и доступ на запись в папку патчера.",
+    "releaseNotes": "Вернулось оформление «Туман бессмертия» из 1.0.37 с музыкой, анимацией и привычными настройками. Все операции выполняет патчер 2.0.\n\n- Чтобы сменить перевод, нажмите на название под полосой или откройте «Настройки → Игра». В разделе «Версии и откат» показаны только сборки выбранного перевода.\n- В разделе «Оформление» можно изменить громкость, эффекты и частоту кадров.\n- Beta 1.0.37 при включённой проверке обновится при запуске.\n- В 2.0.0-beta.2 откройте «Настройки → Источники обновлений → Проверить патчер». После скачивания закройте патчер и замените прежний EXE, сохранив его имя и папку.\n\nФайлы перевода и игры при обновлении патчера остаются без изменений. Требуются Windows x64 и Microsoft Edge WebView2 Runtime.",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
@@ -39,7 +39,7 @@
     "diagnosticsUploadUrl": "",
     "statusUrl": ""
   },
-  "sourceCommit": "5fd3963d57400059b64e2ab9634f70392c9e26ca",
+  "sourceCommit": "9ba4b095a29ecd492d3423775632bacf1b7eba1a",
   "security": {
     "signatureRequired": false,
     "signatureUrl": "",
