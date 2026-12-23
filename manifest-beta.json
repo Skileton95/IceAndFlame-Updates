@@ -2,12 +2,12 @@
   "schemaVersion": 3,
   "channel": "beta",
   "patcher": {
-    "version": "2.1.4",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.4-beta.1/WOJDPatcher2-Beta.exe",
+    "version": "2.1.5",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.5-beta.1/WOJDPatcher2-Beta.exe",
     "urls": [],
-    "sha256": "3fb63bae0d54e8d53783442c44480c23a706086bc060b31446f4b30a5f90e160",
+    "sha256": "943a6c5b2c90174d1bad19bcd4922cb039ec2da2402db01edcec1e98361c5472",
     "mandatory": false,
-    "releaseNotes": "# WOJD Patcher 2.1.4 Beta\r\n\r\n- В окне выбора убрали переключатель словаря и строку обновления списка.\r\n- Full устанавливается со словарём и DLL. Ранее установленный Legacy продолжает работать.\r\n- Если список сборок ещё не загружен, патчер запросит его при установке.",
+    "releaseNotes": "# WOJD Patcher 2.1.5 Beta\r\n\r\n- Вернули классические настройки и единую проверку обновлений.\r\n- Упростили окно выбора русификатора.\r\n- Настройте скорость и число загрузок на вкладке «Загрузка». Очистка кэша доступна на вкладке «Обслуживание».",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
