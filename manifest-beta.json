@@ -2,12 +2,12 @@
   "schemaVersion": 3,
   "channel": "beta",
   "patcher": {
-    "version": "2.1.3",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.3-beta.1/WOJDPatcher2-Beta.exe",
+    "version": "2.1.4",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.4-beta.1/WOJDPatcher2-Beta.exe",
     "urls": [],
-    "sha256": "ac788289d5f6f89fb7da0a3832e5c19c49b04c5e8e8fb2584c651ec3d755adcc",
+    "sha256": "3fb63bae0d54e8d53783442c44480c23a706086bc060b31446f4b30a5f90e160",
     "mandatory": false,
-    "releaseNotes": "# WOJD Patcher 2.1.3 Beta\r\n\r\n- «Установить» открывает выбор классического русификатора или Full.\r\n- Вкладка «Перевод» убрана. После установки главный экран остался прежним.\r\n- Для смены перевода откройте «Журнал событий → Восстановление».\r\n- Откат доступен в «Настройки → Обслуживание → Версии и откат».",
+    "releaseNotes": "# WOJD Patcher 2.1.4 Beta\r\n\r\n- В окне выбора убрали переключатель словаря и строку обновления списка.\r\n- Full устанавливается со словарём и DLL. Ранее установленный Legacy продолжает работать.\r\n- Если список сборок ещё не загружен, патчер запросит его при установке.",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
