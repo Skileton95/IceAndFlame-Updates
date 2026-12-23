@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "channel": "beta",
-  "version": "2.1.0-beta.1",
-  "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.0-beta.1/WOJDPatcher2-Beta.exe",
-  "bytes": 78082617,
-  "sha256": "2223221da27a535256c7f94ab448bef980d72e1d732f21f3df92c571e5c385c2"
+  "version": "2.1.1-beta.1",
+  "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.1-beta.1/WOJDPatcher2-Beta.exe",
+  "bytes": 78082105,
+  "sha256": "00c58e5813b3d6312683ccdf0444e7cd979b86ca1a227e11ca69f928f1f174cc"
 }

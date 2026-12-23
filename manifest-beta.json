@@ -2,12 +2,12 @@
   "schemaVersion": 3,
   "channel": "beta",
   "patcher": {
-    "version": "2.1.0",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.0-beta.1/WOJDPatcher2-Beta.exe",
+    "version": "2.1.1",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher2-2.1.1-beta.1/WOJDPatcher2-Beta.exe",
     "urls": [],
-    "sha256": "2223221da27a535256c7f94ab448bef980d72e1d732f21f3df92c571e5c385c2",
+    "sha256": "00c58e5813b3d6312683ccdf0444e7cd979b86ca1a227e11ca69f928f1f174cc",
     "mandatory": false,
-    "releaseNotes": "# WOJD Patcher 2.1.0 Beta — Туман бессмертия\r\n\r\n- Главное меню осталось прежним.\r\n- В настройках откройте «Перевод», выберите «Классический» или Full и нажмите «Сохранить». Подтвердите смену после проверки версии.\r\n- Для отката нажмите «Выбрать версию». У каждого варианта перевода своя история.\r\n- При обновлении патчера установленный перевод и настройки чата сохраняются.",
+    "releaseNotes": "# WOJD Patcher 2.1.1 Beta\r\n\r\n- Обновления переводов поступают только из канала Beta на GitHub.\r\n- Патчер перестал искать рабочие папки на дисках. Локальные правки не попадут в список обновлений.\r\n- Для смены перевода и отката откройте «Настройки → Перевод».\r\n- В разделе «Загрузка» можно проверить обновления переводов и патчера.",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
