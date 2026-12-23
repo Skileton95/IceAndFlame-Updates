@@ -2,12 +2,12 @@
   "schemaVersion": 3,
   "channel": "stable",
   "patcher": {
-    "version": "1.0.37",
-    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher-1.0.37/WOJDPatcher.exe",
+    "version": "2.1.6",
+    "url": "https://github.com/Skileton95/IceAndFlame-Updates/releases/download/patcher-2.1.6/WOJDPatcher.exe",
     "urls": [],
-    "sha256": "8dc79f2c89cd82f7225925e2ef82fcca6d0346d23e06dabc070d28b6f7a8db6c",
+    "sha256": "b3e0599d2e7f19db98f4bc2234f986f82f1bab7010e16c8510e7179a6624fe27",
     "mandatory": false,
-    "releaseNotes": "# WOJD Patcher 1.0.37 — Туман бессмертия\r\n\r\n- Убраны надпись «Сезон V», ссылка «Что нового в переводе» на главном экране и подпись «Русификатор» под логотипом.\r\n- Название оформления изменено на «Туман бессмертия».\r\n- В простое процент и заполнение полосы прогресса больше не показываются.\r\n- Исправлены запоздавшие сообщения проверки, из-за которых после её завершения оставалось 70%. Сообщения завершённой операции или предыдущего этапа больше не перезаписывают текущий результат.\r\n- Убраны элементы ручной настройки прокси из интерфейса.",
+    "releaseNotes": "# WOJD Patcher 2.1.6\r\n\r\nВ Stable доступны классический перевод и Full. Выбор открывается при нажатии «Установить». Для смены перевода откройте «Журнал → Восстановление → Сменить перевод». Версии и откат доступны в «Настройки → Обслуживание». При обновлении самого патчера установленный русификатор сохраняется.",
     "rolloutPercent": 100,
     "blockedVersions": []
   },
@@ -39,7 +39,7 @@
     "diagnosticsUploadUrl": "",
     "statusUrl": ""
   },
-  "sourceCommit": "7c6d750df8cf745822a20c37e4035e32b138c9ab",
+  "sourceCommit": "d672daa59aba8fd8c813b5693f82229123f35cdd",
   "security": {
     "signatureRequired": false,
     "signatureUrl": "",
