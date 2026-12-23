@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "channel": "beta",
+  "releases": [
+    {
+      "version": "20261223-181427",
+      "bytes": 205297980,
+      "sha256": "1f9c7ff795299bfb4aaa6980438f5f09434177c2fb4fddbf58626c2a994ca0ae",
+      "manifestSha256": "74185ee5de0e9ef099846af0153f7aa6961563a5aa5eba7b8ea5f425888a4c96",
+      "releaseNotes": "Полный перевод с дополнительным словарём и правками заданий и навыков. Чат не меняется."
+    },
+    {
+      "version": "20261223-173730",
+      "bytes": 205286311,
+      "sha256": "4ed050ace23afa265cfaa1942bc9a395fc100f32a1334663b9b2e700f5225f77",
+      "manifestSha256": "00f3665b9706dbbb6cae3684b1c58ef5a50ae1c9cd5b33619de74117fba054e1",
+      "releaseNotes": "Предыдущая сборка Full для отката."
+    }
+  ]
+}
